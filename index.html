@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Weather App is a modern, real-time weather dashboard with current conditions, hourly and 5-day forecasts, powered by Open-Meteo.">
+  <meta name="theme-color" content="#050913">
+  <title>Weather App — Your world, in real time</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=Sora:wght@300..700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230a1730'/%3E%3Ccircle cx='43' cy='21' r='7' fill='%2375d9ff'/%3E%3Cpath d='M15 43h30a9 9 0 0 0 0-18 14 14 0 0 0-26.2-2A10.5 10.5 0 0 0 15 43Z' fill='%23e8f4ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-weather="clear">
+
+  <a class="skip-link" href="#main">Skip to the weather dashboard</a>
+
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient__orb ambient__orb--one"></div>
+    <div class="ambient__orb ambient__orb--two"></div>
+    <div class="ambient__orb ambient__orb--three"></div>
+    <div class="ambient__stars ambient__stars--one"></div>
+    <div class="ambient__stars ambient__stars--two"></div>
+  </div>
+
+  <!-- Initial loading / recovery screen -->
+  <div class="boot-screen" id="bootScreen">
+    <div class="boot-screen__inner">
+      <div class="boot-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="presentation">
+          <defs>
+            <linearGradient id="bootLogoGradient" x1="4" y1="2" x2="45" y2="46" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#17365f"></stop>
+              <stop offset="1" stop-color="#081427"></stop>
+            </linearGradient>
+          </defs>
+          <rect width="48" height="48" rx="14" fill="url(#bootLogoGradient)"></rect>
+          <circle cx="32" cy="16" r="5" fill="#7fe7ff"></circle>
+          <path d="M11 32.5h21.5a7 7 0 0 0 .3-14 10.5 10.5 0 0 0-19.9-1.6A8 8 0 0 0 11 32.5Z" fill="#f2f8ff"></path>
+        </svg>
+      </div>
+      <p class="boot-kicker">Weather App</p>
+      <h1 class="boot-title" id="bootTitle">Reading the skies</h1>
+      <div class="boot-loader" id="bootLoader" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="boot-message" id="bootMessage" role="status">Fetching the latest conditions…</p>
+      <div class="boot-actions" id="bootActions" hidden>
+        <button class="btn btn--primary" type="button" id="bootRetry">
+          <span data-ui-icon="refresh"></span>
+          <span>Try again</span>
+        </button>
+        <button class="btn btn--ghost" type="button" id="bootDismiss">Continue to app</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-bar" id="loadingBar" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container">
+      <div class="header-main">
+        <a class="brand" href="./" aria-label="Weather App — home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="presentation">
+              <defs>
+                <linearGradient id="logoGradient" x1="4" y1="2" x2="45" y2="46" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#1f4f86"></stop>
+                  <stop offset="1" stop-color="#081427"></stop>
+                </linearGradient>
+              </defs>
+              <rect width="48" height="48" rx="14" fill="url(#logoGradient)"></rect>
+              <circle cx="32" cy="16" r="5" fill="#7fe7ff"></circle>
+              <path d="M11 32.5h21.5a7 7 0 0 0 .3-14 10.5 10.5 0 0 0-19.9-1.6A8 8 0 0 0 11 32.5Z" fill="#f2f8ff"></path>
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Weather<span>App</span></span>
+            <span class="brand__tagline">Your world, in real time</span>
+          </span>
+        </a>
+
+        <div class="header-tools">
+          <form class="search" id="searchForm" role="search" novalidate>
+            <div class="search__field" id="searchField">
+              <span class="search__icon" data-ui-icon="search" aria-hidden="true"></span>
+              <label class="sr-only" for="citySearch">Search for a city</label>
+              <input
+                class="search__input"
+                id="citySearch"
+                name="city"
+                type="search"
+                role="combobox"
+                placeholder="Search any city…"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="search"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="searchSuggestions"
+                aria-describedby="searchError"
+              >
+              <span class="search__spinner" id="searchSpinner" hidden aria-hidden="true"></span>
+            </div>
+            <button class="btn btn--primary search__submit" type="submit" id="searchButton">
+              <span class="search__submit-label">Search</span>
+              <span class="search__submit-icon" data-ui-icon="arrowRight" aria-hidden="true"></span>
+            </button>
+
+            <div class="suggestions" id="searchSuggestions" role="listbox" aria-label="City suggestions" hidden></div>
+            <p class="search__error" id="searchError" hidden></p>
+          </form>
+
+          <button
+            class="icon-button"
+            id="geoButton"
+            type="button"
+            aria-label="Use my current location"
+            title="Use my current location"
+          >
+            <span class="icon-button__icon" data-ui-icon="locate" aria-hidden="true"></span>
+            <span class="icon-button__spinner" hidden aria-hidden="true"></span>
+          </button>
+
+          <div class="unit-toggle" role="group" aria-label="Temperature unit">
+            <button class="unit-toggle__button" type="button" data-unit="celsius" aria-pressed="true">°C</button>
+            <button class="unit-toggle__button" type="button" data-unit="fahrenheit" aria-pressed="false">°F</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-secondary">
+        <nav class="quick-cities" id="quickCities" aria-label="Popular city shortcuts">
+          <span class="quick-cities__label">Popular</span>
+          <button class="city-chip" type="button" data-city="London">London</button>
+          <button class="city-chip" type="button" data-city="New York">New York</button>
+          <button class="city-chip" type="button" data-city="Tokyo">Tokyo</button>
+          <button class="city-chip" type="button" data-city="Paris">Paris</button>
+          <button class="city-chip" type="button" data-city="Dubai">Dubai</button>
+          <button class="city-chip" type="button" data-city="Sydney">Sydney</button>
+        </nav>
+        <p class="connection" id="connectionStatus">
+          <span class="connection__dot" aria-hidden="true"></span>
+          <span id="connectionText">Connecting to Open-Meteo</span>
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="container">
+
+      <div class="alert-banner" id="errorBanner" role="alert" hidden>
+        <span class="alert-banner__icon" data-ui-icon="alert" aria-hidden="true"></span>
+        <div class="alert-banner__content">
+          <strong id="errorTitle">Something went wrong</strong>
+          <p id="errorText">Please try again.</p>
+        </div>
+        <button class="btn btn--small btn--ghost" type="button" id="retryButton">
+          <span data-ui-icon="refresh"></span>
+          <span>Retry</span>
+        </button>
+        <button class="alert-banner__dismiss" type="button" id="dismissError" aria-label="Dismiss error message">
+          <span data-ui-icon="close"></span>
+        </button>
+      </div>
+
+      <section class="hero" aria-labelledby="currentHeading">
+        <article class="current-card reveal" id="currentCard">
+          <div class="current-card__grid" aria-hidden="true"></div>
+          <div class="current-card__top">
+            <div class="current-location">
+              <span class="eyebrow">Current weather</span>
+              <h1 class="current-location__city" id="currentHeading">
+                <span class="current-location__pin" data-ui-icon="pin" aria-hidden="true"></span>
+                <span id="cityName">Finding your sky</span>
+              </h1>
+              <p class="current-location__meta" id="locationMeta">Waiting for a location…</p>
+            </div>
+            <div class="current-when">
+              <span class="current-when__time" id="localTime">—</span>
+              <span class="current-when__date" id="localDate">—</span>
+              <span class="current-when__zone">Local time</span>
+            </div>
+          </div>
+
+          <div class="current-card__body">
+            <div class="current-weather">
+              <div class="current-weather__condition">
+                <span class="weather-icon weather-icon--small" id="currentIcon" aria-hidden="true"></span>
+                <div>
+                  <p class="condition-label" id="conditionLabel">—</p>
+                  <p class="feels-like" id="feelsLike">—</p>
+                </div>
+              </div>
+
+              <div class="temperature">
+                <span class="temperature__value" id="currentTemp" aria-live="off">—</span>
+                <span class="temperature__unit" id="currentUnit">°</span>
+              </div>
+
+              <div class="current-range" aria-label="Today's high and low temperatures">
+                <div class="current-range__item">
+                  <span class="current-range__arrow current-range__arrow--up" data-ui-icon="arrowUp" aria-hidden="true"></span>
+                  <span class="current-range__label">High</span>
+                  <strong id="highTemp">—</strong>
+                </div>
+                <div class="current-range__item">
+                  <span class="current-range__arrow current-range__arrow--down" data-ui-icon="arrowDown" aria-hidden="true"></span>
+                  <span class="current-range__label">Low</span>
+                  <strong id="lowTemp">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="current-art" aria-hidden="true">
+              <span class="current-art__glow"></span>
+              <span class="current-art__ring"></span>
+              <span class="current-art__ring current-art__ring--two"></span>
+              <div class="current-art__icon weather-icon" id="heroIcon"></div>
+            </div>
+          </div>
+
+          <div class="current-card__footer">
+            <div class="hero-stat">
+              <span class="hero-stat__icon" data-ui-icon="sunrise" aria-hidden="true"></span>
+              <span class="hero-stat__text"><span>Sunrise</span><strong id="sunriseTime">—</strong></span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat__icon" data-ui-icon="sunset" aria-hidden="true"></span>
+              <span class="hero-stat__text"><span>Sunset</span><strong id="sunsetTime">—</strong></span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat__icon" data-ui-icon="clock" aria-hidden="true"></span>
+              <span class="hero-stat__text"><span>Daylight</span><strong id="daylightDuration">—</strong></span>
+            </div>
+            <div class="live-badge" id="updateBadge">
+              <span class="live-badge__dot" aria-hidden="true"></span>
+              <span id="updateLabel">Live data</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="hero-side">
+          <article class="glass-card summary-card reveal" aria-labelledby="summaryHeading">
+            <div class="card-heading">
+              <div>
+                <span class="eyebrow">Weather briefing</span>
+                <h2 id="summaryHeading">Today at a glance</h2>
+              </div>
+              <span class="summary-badge" id="summaryBadge">—</span>
+            </div>
+
+            <p class="summary-text" id="summaryText">Your personalised forecast will appear here once the latest sky is loaded.</p>
+            <p class="summary-tip" id="summaryTip"></p>
+
+            <div class="summary-metrics">
+              <div class="summary-metric">
+                <span class="summary-metric__label">Rain chance</span>
+                <strong id="summaryRain">—</strong>
+              </div>
+              <div class="summary-metric">
+                <span class="summary-metric__label">Wind</span>
+                <strong id="summaryWind">—</strong>
+              </div>
+              <div class="summary-metric">
+                <span class="summary-metric__label">UV peak</span>
+                <strong id="summaryUV">—</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card sun-card reveal" aria-labelledby="sunHeading">
+            <div class="card-heading card-heading--compact">
+              <div>
+                <span class="eyebrow">Sun cycle</span>
+                <h2 id="sunHeading">Daylight</h2>
+              </div>
+              <span class="sun-card__length" id="sunCardLength">—</span>
+            </div>
+
+            <div class="sun-arc">
+              <svg viewBox="0 0 300 124" role="img" aria-label="Position of the sun between sunrise and sunset" id="sunArcSvg">
+                <defs>
+                  <linearGradient id="sunArcGradient" x1="20" y1="0" x2="280" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#5eb8ff" stop-opacity=".25"></stop>
+                    <stop offset=".5" stop-color="#7fe7ff"></stop>
+                    <stop offset="1" stop-color="#f6c875" stop-opacity=".45"></stop>
+                  </linearGradient>
+                </defs>
+                <path class="sun-arc__base" d="M20 108 Q150 -14 280 108" pathLength="1"></path>
+                <path class="sun-arc__progress" id="sunArcProgress" d="M20 108 Q150 -14 280 108" pathLength="1"></path>
+                <line class="sun-arc__horizon" x1="8" y1="108" x2="292" y2="108"></line>
+                <circle class="sun-arc__dot" id="sunDot" cx="20" cy="108" r="6"></circle>
+              </svg>
+            </div>
+
+            <div class="sun-times">
+              <div>
+                <span>Sunrise</span>
+                <strong id="sunriseTimeSecondary">—</strong>
+              </div>
+              <div class="sun-times__meaning" id="sunPhase">—</div>
+              <div class="sun-times__right">
+                <span>Sunset</span>
+                <strong id="sunsetTimeSecondary">—</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="details-section" aria-labelledby="detailsHeading">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Conditions</span>
+            <h2 id="detailsHeading">Weather details</h2>
+          </div>
+          <p class="section-note">Live readings from the nearest weather model.</p>
+        </div>
+        <div class="details-grid" id="detailsGrid" aria-busy="true"></div>
+      </section>
+
+      <section class="hourly-section" aria-labelledby="hourlyHeading">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Next 24 hours</span>
+            <h2 id="hourlyHeading">Hourly forecast</h2>
+          </div>
+          <div class="scroll-controls" aria-label="Scroll hourly forecast">
+            <button class="scroll-button" type="button" id="hourlyPrev" aria-label="Show earlier hours">
+              <span data-ui-icon="chevronLeft" aria-hidden="true"></span>
+            </button>
+            <button class="scroll-button" type="button" id="hourlyNext" aria-label="Show later hours">
+              <span data-ui-icon="chevronRight" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div class="hourly-wrap">
+          <div
+            class="hourly-strip reveal"
+            id="hourlyStrip"
+            role="list"
+            tabindex="0"
+            aria-label="24 hour forecast. Scroll horizontally to see every hour."
+            aria-busy="true"
+          ></div>
+        </div>
+      </section>
+
+      <section class="forecast-grid" aria-label="Extended forecast">
+        <article class="glass-card daily-card reveal" aria-labelledby="dailyHeading">
+          <div class="card-heading">
+            <div>
+              <span class="eyebrow">Looking ahead</span>
+              <h2 id="dailyHeading">5-day forecast</h2>
+            </div>
+            <span class="section-note">High / low</span>
+          </div>
+          <div class="daily-list" id="dailyList" role="list" aria-busy="true"></div>
+        </article>
+
+        <article class="glass-card trend-card reveal" aria-labelledby="trendHeading">
+          <div class="card-heading">
+            <div>
+              <span class="eyebrow">Pattern</span>
+              <h2 id="trendHeading">Temperature trend</h2>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+              <span><i class="chart-legend__dot chart-legend__dot--high"></i>High</span>
+              <span><i class="chart-legend__dot chart-legend__dot--low"></i>Low</span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="trendChart" role="img" aria-label="Five-day temperature trend">
+            <p class="chart-empty">The trend appears once the forecast is loaded.</p>
+          </div>
+          <p class="chart-caption" id="trendCaption">A simple look at how the week is shaping up.</p>
+        </article>
+      </section>
+
+      <footer class="site-footer">
+        <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Updates automatically for every search.</p>
+        <p>Built with vanilla JavaScript · <span id="footerUpdated">Waiting for data</span></p>
+      </footer>
+    </div>
+  </main>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
+
+  <script src="js/weatherUtils.js" defer></script>
+  <script src="js/weatherService.js" defer></script>
+  <script src="js/script.js" defer></script>
+</body>
+</html>
